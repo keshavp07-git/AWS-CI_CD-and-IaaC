@@ -1,56 +1,68 @@
-# AWS CI/CD Project
+# AWS CI/CD and IaaC
 
-A fully automated CI/CD pipeline built on AWS native services, orchestrated end-to-end by **AWS CodePipeline**. Code pushed from a local IDE flows through source control, review, build, artifact storage, deployment, and finally lands on a managed application platform backed by a relational database.
+Infrastructure-as-Code project for provisioning and managing AWS resources using **Terraform**. This repository defines the underlying infrastructure (compute instances, backend state, variables, and outputs) that supports the CI/CD pipeline.
 
-## Architecture
-
-![AWS CI/CD Project Architecture](architecture-diagram.png)
+## Project Structure
 
 ```
-User (IntelliJ) → Git Repository → AWS CodeCommit → AWS CodeBuild (Review)
-   → AWS CodeBuild (Build) → S3 Artifact Storage → AWS Deploy
-   → AWS Elastic Beanstalk → Amazon RDS
+AWS-CI_CD-and-IaaC/
+├── AMI_ID/                              # AMI lookup / ID configuration for EC2 instances
+├── BACKEND_HIDDING_SECRET_INFO/         # Remote backend config (e.g. S3 state) with secrets kept out of source control
+├── GETTING_PRINTING_INFO_IN_TERMINAL/   # Output definitions for surfacing resource info after apply
+├── INSTANCE_CREATE-AND-MANAGE/          # Core Terraform config for creating and managing EC2 instances
+├── TERA_WEB/                            # Terraform configuration for the web-facing component
+├── VARIABLES/                           # Input variable definitions (variables.tf / .tfvars)
+├── .idea/                               # IDE configuration (IntelliJ)
+└── .git/                                # Git metadata
 ```
 
-All stages are coordinated by a single **AWS CodePipeline**, which triggers and sequences each step automatically whenever new code is committed.
+## Overview
 
-## Pipeline Stages
+This project uses Terraform to define AWS infrastructure as code, enabling repeatable, version-controlled provisioning instead of manual setup through the console.
 
-| Stage | AWS Service | Description |
-|---|---|---|
-| **Source** | AWS CodeCommit | Developer writes code in IntelliJ and pushes it to a Git repository hosted on CodeCommit, triggering the pipeline. |
-| **Review** | AWS CodeBuild | Runs code quality/review checks (lint, static analysis, tests) before the code proceeds. |
-| **Build** | AWS CodeBuild | Compiles/packages the application and produces deployable build artifacts. |
-| **Artifact Storage** | Amazon S3 | Build artifacts are stored in an S3 bucket, acting as the handoff point between Build and Deploy stages. |
-| **Deploy** | AWS Deploy | Pulls the artifact from S3 and prepares it for release to the target environment. |
-| **Hosting** | AWS Elastic Beanstalk | Hosts and runs the deployed application, handling provisioning, load balancing, and scaling. |
-| **Database** | Amazon RDS | Elastic Beanstalk application instance connects to a managed RDS database instance for persistent data storage. |
+## Prerequisites
 
-## Workflow
+- [Terraform](https://developer.hashicorp.com/terraform/install) installed locally
+- An AWS account with configured credentials (`aws configure` or environment variables)
+- Appropriate IAM permissions for the resources being provisioned
 
-1. A developer writes code locally in **IntelliJ IDEA** and commits/pushes it to a **Git repository**.
-2. The push lands in **AWS CodeCommit**, which serves as the pipeline's source stage and trigger.
-3. **AWS CodePipeline** picks up the change and moves it into the **Review** stage, where **CodeBuild** validates the code.
-4. On success, the pipeline proceeds to the **Build** stage, where **CodeBuild** compiles the application and outputs artifacts to an **S3 artifact storage bucket**.
-5. The **Deploy** stage retrieves the artifact from S3 and hands it off for release.
-6. The application is deployed to **AWS Elastic Beanstalk**, which manages the runtime environment.
-7. The Beanstalk-hosted application connects to an **Amazon RDS** instance for its database layer.
+## Usage
 
-## Tools & Services Used
+1. Clone the repository:
+   ```
+   git clone https://github.com/keshavp07-git/AWS-CI_CD-and-IaaC.git
+   cd AWS-CI_CD-and-IaaC
+   ```
 
-- **IDE:** IntelliJ IDEA
-- **Version Control:** Git
-- **Orchestration:** AWS CodePipeline
-- **Source Control:** AWS CodeCommit
-- **Build/Test:** AWS CodeBuild
-- **Artifact Storage:** Amazon S3
-- **Deployment:** AWS Deploy
-- **Application Hosting:** AWS Elastic Beanstalk
-- **Database:** Amazon RDS
+2. Initialize Terraform (sets up the backend defined in `BACKEND_HIDDING_SECRET_INFO`):
+   ```
+   terraform init
+   ```
+
+3. Review the execution plan:
+   ```
+   terraform plan
+   ```
+
+4. Apply the configuration:
+   ```
+   terraform apply
+   ```
+
+5. Resource details (e.g. public IP, instance ID) will be printed via the outputs configured in `GETTING_PRINTING_INFO_IN_TERMINAL`.
 
 ## Notes
 
-- The pipeline is fully managed and serverless — no build servers to provision or maintain.
-- CodeBuild is used twice in this pipeline: once for review/validation and once for the actual build step.
-- S3 acts as the durable handoff layer between Build and Deploy, decoupling the two stages.
-- Elastic Beanstalk abstracts away infrastructure management (EC2, load balancer, auto scaling) for the hosted application.
+- Secrets and backend credentials are kept out of version control — see `BACKEND_HIDDING_SECRET_INFO` for how remote state is configured.
+- Variable values can be customized in the `VARIABLES` directory to adjust instance type, region, AMI, etc.
+- To tear down all provisioned resources:
+  ```
+  terraform destroy
+  ```
+
+## Tools & Services Used
+
+- **IaC Tool:** Terraform
+- **Cloud Provider:** AWS
+- **Compute:** Amazon EC2
+- **State Management:** Remote backend (e.g. Amazon S3)
