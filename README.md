@@ -4,7 +4,7 @@ A fully automated CI/CD pipeline built on AWS native services, orchestrated end-
 
 ## Architecture
 
-![AWS CI/CD Project Architecture](images/architecture-diagram.png)
+![AWS CI/CD Project Architecture](architecture-diagram.png)
 
 ```
 User (IntelliJ) → Git Repository → AWS CodeCommit → AWS CodeBuild (Review)
